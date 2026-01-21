@@ -1,0 +1,46 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'JetBrains Mono', 'Courier New', monospace;
+  background: #0a0a0a;
+  color: #ffffff;
+  overflow-x: hidden;
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-primary-600 hover:bg-primary-700 text-white font-semibold py-3 px-6 rounded-none transition-all duration-200 uppercase tracking-wider border-2 border-primary-600 hover:border-primary-700;
+  }
+  
+  .btn-secondary {
+    @apply bg-transparent hover:bg-dark-800 text-white font-semibold py-3 px-6 rounded-none transition-all duration-200 uppercase tracking-wider border-2 border-white hover:border-primary-600;
+  }
+  
+  .btn-outline {
+    @apply bg-transparent hover:bg-primary-600 text-white font-semibold py-2 px-4 rounded-none transition-all duration-200 uppercase tracking-wider border-2 border-primary-600;
+  }
+  
+  .input-field {
+    @apply w-full bg-dark-900 border-2 border-dark-700 text-white px-4 py-3 rounded-none focus:outline-none focus:border-primary-600 transition-all font-mono;
+  }
+  
+  .card-dark {
+    @apply bg-dark-900 border-2 border-dark-800 hover:border-primary-600 transition-all duration-300;
+  }
+  
+  .sidebar-link {
+    @apply flex items-center gap-3 px-6 py-4 text-dark-400 hover:text-white hover:bg-dark-800 border-l-4 border-transparent hover:border-primary-600 transition-all duration-200 uppercase tracking-wide text-sm font-semibold;
+  }
+  
+  .sidebar-link-active {
+    @apply flex items-center gap-3 px-6 py-4 text-white bg-dark-800 border-l-4 border-primary-600 uppercase tracking-wide text-sm font-semibold;
+  }
+}

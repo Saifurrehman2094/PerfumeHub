@@ -123,13 +123,17 @@ const OrderDetail = () => {
                       </Col>
                       <Col xs={9} md={6}>
                         <h6 className="mb-1">{item.productName}</h6>
-                        <small className="text-muted">SKU: {item.productSku}</small>
+                        <small className="text-muted">
+                          SKU: {item.productSku}
+                        </small>
                         <div className="small">
                           {formatPrice(item.price)} × {item.quantity}
                         </div>
                       </Col>
                       <Col xs={12} md={4} className="text-md-end mt-2 mt-md-0">
-                        <strong>{formatPrice(item.price * item.quantity)}</strong>
+                        <strong>
+                          {formatPrice(item.price * item.quantity)}
+                        </strong>
                       </Col>
                     </Row>
                   </ListGroup.Item>
