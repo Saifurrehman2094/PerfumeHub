@@ -1,0 +1,239 @@
+// Prisma Schema for PerfumeHub E-commerce Platform
+// Database: MySQL 8.x (via XAMPP)
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// ============================================
+// USERS & AUTHENTICATION
+// ============================================
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String   // bcrypt hashed password
+  firstName String
+  lastName  String
+  phone     String?
+  role      String   @default("CUSTOMER") // "ADMIN" or "CUSTOMER"
+  isActive  Boolean  @default(true)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  addresses Address[]
+  cart      Cart?
+  orders    Order[]
+  
+  @@map("users")
+}
+
+model Address {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  fullName   String
+  phone      String
+  address    String   @db.Text
+  city       String
+  postalCode String
+  isDefault  Boolean  @default(false)
+  
+  createdAt  DateTime @default(now())
+  
+  // Relations
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@map("addresses")
+}
+
+// ============================================
+// PRODUCTS, BRANDS & CATEGORIES
+// ============================================
+
+model Brand {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?  @db.Text
+  logoUrl     String?
+  isActive    Boolean  @default(true)
+  
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  products    Product[]
+  
+  @@map("brands")
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  slug        String   @unique
+  description String?  @db.Text
+  isActive    Boolean  @default(true)
+  
+  createdAt   DateTime @default(now())
+  
+  // Relations
+  products    Product[]
+  
+  @@map("categories")
+}
+
+model Product {
+  id                Int      @id @default(autoincrement())
+  name              String
+  slug              String   @unique
+  description       String?  @db.Text
+  price             Decimal  @db.Decimal(10, 2)
+  compareAtPrice    Decimal? @db.Decimal(10, 2)
+  sku               String   @unique
+  barcode           String?
+  
+  // Foreign keys
+  brandId           Int
+  categoryId        Int
+  
+  // Stock & inventory
+  stock             Int      @default(0)
+  lowStockThreshold Int      @default(10)
+  
+  // Product details
+  volume            Int?     // in ml
+  fragranceType     String?  // Eau de Parfum, EDT, etc.
+  gender            String   @default("UNISEX") // "MEN", "WOMEN", "UNISEX"
+  
+  // Status
+  isFeatured        Boolean  @default(false)
+  isActive          Boolean  @default(true)
+  
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  // Relations
+  brand             Brand         @relation(fields: [brandId], references: [id])
+  category          Category      @relation(fields: [categoryId], references: [id])
+  images            ProductImage[]
+  cartItems         CartItem[]
+  orderItems        OrderItem[]
+  
+  @@index([brandId])
+  @@index([categoryId])
+  @@index([slug])
+  @@map("products")
+}
+
+model ProductImage {
+  id           Int      @id @default(autoincrement())
+  productId    Int
+  imageUrl     String
+  altText      String?
+  isPrimary    Boolean  @default(false)
+  displayOrder Int      @default(0)
+  
+  // Relations
+  product      Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  @@index([productId])
+  @@map("product_images")
+}
+
+// ============================================
+// CART
+// ============================================
+
+model Cart {
+  id        Int      @id @default(autoincrement())
+  userId    Int      @unique
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  items     CartItem[]
+  
+  @@map("carts")
+}
+
+model CartItem {
+  id        Int     @id @default(autoincrement())
+  cartId    Int
+  productId Int
+  quantity  Int     @default(1)
+  price     Decimal @db.Decimal(10, 2)
+  
+  // Relations
+  cart      Cart    @relation(fields: [cartId], references: [id], onDelete: Cascade)
+  product   Product @relation(fields: [productId], references: [id])
+  
+  @@unique([cartId, productId])
+  @@index([cartId])
+  @@index([productId])
+  @@map("cart_items")
+}
+
+// ============================================
+// ORDERS
+// ============================================
+
+model Order {
+  id                  Int      @id @default(autoincrement())
+  orderNumber         String   @unique
+  userId              Int
+  
+  // Order details
+  status              String   @default("PENDING") // "PENDING", "CONFIRMED", "PROCESSING", "SHIPPED", "DELIVERED", "CANCELLED"
+  totalAmount         Decimal  @db.Decimal(10, 2)
+  
+  // Shipping information (snapshot at order time)
+  shippingFullName    String
+  shippingPhone       String
+  shippingAddress     String   @db.Text
+  shippingCity        String
+  shippingPostalCode  String
+  
+  // Payment
+  paymentMethod       String   @default("CASH_ON_DELIVERY")
+  paymentStatus       String   @default("UNPAID") // "UNPAID", "PAID"
+  
+  notes               String?  @db.Text
+  
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  
+  // Relations
+  user                User       @relation(fields: [userId], references: [id])
+  items               OrderItem[]
+  
+  @@index([userId])
+  @@index([orderNumber])
+  @@index([status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id          Int     @id @default(autoincrement())
+  orderId     Int
+  productId   Int
+  quantity    Int
+  price       Decimal @db.Decimal(10, 2)
+  productName String  // Snapshot of product name
+  productSku  String  // Snapshot of SKU
+  
+  // Relations
+  order       Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product     Product @relation(fields: [productId], references: [id])
+  
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_items")
+}
